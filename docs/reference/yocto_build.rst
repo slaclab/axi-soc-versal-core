@@ -110,7 +110,7 @@ Checks before the build
 
 The script exits early when:
 
-- Any of ``bash curl chrpath diffstat git gzip lz4c mkimage`` is missing
+- Any of ``bash curl chrpath diffstat dtc git gzip lz4c mkimage`` is missing
   from ``PATH`` (it prints the ``apt install`` line to fix it).
 - ``(TXCNT + RXCNT) * BUFFSZ`` exceeds 1.5 GiB (``0x60000000``), the size
   of the CMA pool reserved in ``system-user.dtsi``.
