@@ -484,7 +484,7 @@ fileList="linux/pl.pdi linux/pl.dtbo linux/system-top.dtb linux/BOOT.BIN linux/b
 
 if [[ -v SOC_IP_STATIC ]]; then
    # File list with static IP
-   echo $SOC_IP_STATIC>>$proj_dir/linux/ip
+   echo "$SOC_IP_STATIC" > "$proj_dir/linux/ip"
    fileList="$fileList linux/ip"
 fi
 
