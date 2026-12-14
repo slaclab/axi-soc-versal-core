@@ -58,15 +58,15 @@ BuildYoctoProject.sh options
    * - ``-T PATH``
      - The application's ``firmware/`` directory (required)
    * - ``-l LANES``
-     - Number of DMA lanes (``DMA_NUM_LANES``)
+     - Number of DMA lanes (``DMA_NUM_LANES``, required)
    * - ``-d DESTS``
-     - Number of ``tdest`` per lane (``DMA_NUM_DEST``)
+     - Number of ``tdest`` per lane (``DMA_NUM_DEST``, required)
    * - ``-t TXCNT``
-     - Number of DMA TX buffers (``DMA_TX_BUFF_COUNT``)
+     - Number of DMA TX buffers (``DMA_TX_BUFF_COUNT``, required)
    * - ``-r RXCNT``
-     - Number of DMA RX buffers (``DMA_RX_BUFF_COUNT``)
+     - Number of DMA RX buffers (``DMA_RX_BUFF_COUNT``, required)
    * - ``-s BUFFSZ``
-     - DMA buffer size in bytes (``DMA_BUFF_SIZE``)
+     - DMA buffer size in bytes (``DMA_BUFF_SIZE``, required)
    * - ``-i IMAGE``
      - Image to bitbake (default ``petalinux-image-minimal``)
    * - ``-m MODE``
@@ -110,7 +110,7 @@ Checks before the build
 
 The script exits early when:
 
-- Any of ``bash curl chrpath diffstat git gzip lz4c mkimage`` is missing
+- Any of ``bash curl chrpath diffstat dtc git gzip lz4c mkimage`` is missing
   from ``PATH`` (it prints the ``apt install`` line to fix it).
 - ``(TXCNT + RXCNT) * BUFFSZ`` exceeds 1.5 GiB (``0x60000000``), the size
   of the CMA pool reserved in ``system-user.dtsi``.

@@ -13,7 +13,7 @@
 #echo -ne "\033c"
 
 function show_help {
-   echo "USAGE: $0 -p PATH -n NAME -h HWTYPE -x XSA -T PATH [-l LANES] [-d DESTS] [-t TXCNT] [-r RXCNT] [-s BUFFSZ] [-i IMAGE] [-m MODE] [-e] [-c]"
+   echo "USAGE: $0 -p PATH -n NAME -h HWTYPE -x XSA -T PATH -l LANES -d DESTS -t TXCNT -r RXCNT -s BUFFSZ [-i IMAGE] [-m MODE] [-e] [-c]"
    echo ""
    echo "Required:"
    echo " -p PATH      - Path to the build dir"
@@ -21,13 +21,13 @@ function show_help {
    echo " -h HWTYPE    - Hardware type, must match a directory name in axi-soc-versal-core/hardware"
    echo " -x XSA       - Path to the XSA file"
    echo " -T PATH      - Path to the firmware/ directory (usually just above the build/ directory)"
-   echo ""
-   echo "Optional:"
    echo " -l LANES     - Number of DMA lanes"
    echo " -d DESTS     - Number of DEST per lane"
    echo " -t TXCNT     - Number of DMA TX buffers"
    echo " -r RXCNT     - Number of DMA RX buffers"
    echo " -s BUFFSZ    - DMA buffer size in bytes"
+   echo ""
+   echo "Optional:"
    echo " -i IMAGE     - Name of the target image (Default: petalinux-image-minimal)"
    echo " -m MODE      - U-Boot boot mode (Default: sd-only):"
    echo "                  'sd-only'   skips netboot entirely; fastest boot, no TFTP server needed"
@@ -78,7 +78,8 @@ esac
 # to set here.
 ##############################################################################
 
-if [ -z "$name" ] || [ -z "$path" ] || [ -z "$hwType" ] || [ -z "$xsa" ] || [ -z "$projTop" ]
+if [ -z "$name" ] || [ -z "$path" ] || [ -z "$hwType" ] || [ -z "$xsa" ] || [ -z "$projTop" ] || \
+   [ -z "$numLane" ] || [ -z "$numDest" ] || [ -z "$dmaTxBuffCount" ] || [ -z "$dmaRxBuffCount" ] || [ -z "$dmaBuffSize" ]
 then
    echo "Missing required parameter"
    show_help
@@ -115,14 +116,14 @@ fi
 ##############################################################################
 
 missing=0
-for tool in bash curl chrpath diffstat git gzip lz4c mkimage; do
+for tool in bash curl chrpath diffstat dtc git gzip lz4c mkimage; do
    command -v "$tool" >/dev/null 2>&1 || { echo "Missing package: $tool"; missing=1; }
 done
 if [ $missing -ne 0 ]; then
    echo ""
    echo "You can install the missing packages with:"
    echo "sudo apt update"
-   echo "sudo apt install -y bash curl chrpath diffstat git gzip liblz4-tool u-boot-tools"
+   echo "sudo apt install -y bash curl chrpath device-tree-compiler diffstat git gzip liblz4-tool u-boot-tools"
    exit 1
 fi
 
@@ -192,8 +193,9 @@ repo="$repo_dir/repo"
 mkdir -p $repo_dir
 if [ ! -f $repo ]
 then
-   curl https://storage.googleapis.com/git-repo-downloads/repo > $repo
-   chmod a+x $repo
+   curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o $repo.tmp || die "Failed to download the repo launcher"
+   chmod a+x $repo.tmp
+   mv $repo.tmp $repo
 fi
 
 # Add repo_dir to your $PATH
@@ -283,6 +285,9 @@ then
    ln -s $aes_stream_drivers/Yocto/recipes-kernel $proj_dir/sources/meta-user/recipes-kernel
    if [ -d $aes_stream_drivers/Yocto/recipes-tests ]; then
       ln -s $aes_stream_drivers/Yocto/recipes-tests $proj_dir/sources/meta-user/recipes-tests
+
+      # Install the samples/tests (provided only by the recipes-tests layer)
+      echo "IMAGE_INSTALL:append = \" axidmasamples\"" >> $proj_dir/build/conf/local.conf
    fi
 
    # Set DMA settings in the local.conf
@@ -292,9 +297,6 @@ then
 
    # Set the shared U-Boot netboot hook's build-time mode in the local.conf
    echo "UBOOT_NETBOOT_MODE = \"${uboot_netboot_mode}\"" >> $proj_dir/build/conf/local.conf
-
-   # Install the samples/tests
-   echo "IMAGE_INSTALL:append = \" axidmasamples\"" >> $proj_dir/build/conf/local.conf
 
    ##############################################################################
    # Add axi-soc-versal-core's recipes-apps
@@ -399,6 +401,32 @@ then
 fi
 
 ##############################################################################
+# Re-sync the -l/-d/-t/-r/-s DMA settings on every run
+##############################################################################
+
+# The DMA settings are only appended to local.conf on a fresh/-c configure, so
+# without this a plain re-run would silently ignore new -l/-d/-t/-r/-s values
+# and rebuild with the ones the project was originally configured with. Unlike
+# -m these options are required on every invocation, so always rewrite them.
+# The match tolerates extra spaces before '=' (DMA_NUM_DEST is written with two).
+localConf="$proj_dir/build/conf/local.conf"
+for kv in "DMA_NUM_LANES=${numLane}" "DMA_NUM_DEST=${numDest}" \
+          "DMA_TX_BUFF_COUNT=${dmaTxBuffCount}" "DMA_RX_BUFF_COUNT=${dmaRxBuffCount}" \
+          "DMA_BUFF_SIZE=${dmaBuffSize}"
+do
+   key=${kv%%=*}
+   val=${kv#*=}
+   if grep -q "^${key} *= " "$localConf"
+   then
+      oldVal=$(sed -n "s|^${key} *= *\"\(.*\)\".*|\1|p" "$localConf" | tail -1)
+      [ "$oldVal" = "$val" ] || echo "Updating ${key} in local.conf: \"${oldVal}\" -> \"${val}\""
+      sed -i "s|^${key} *= .*|${key} = \"${val}\"|" "$localConf"
+   else
+      echo "${key} = \"${val}\"" >> "$localConf"
+   fi
+done
+
+##############################################################################
 # Activate the environment instead of building, if -e was requested
 ##############################################################################
 
@@ -429,6 +457,17 @@ if [ -z "$deploy_dir" ] || [ ! -d "$deploy_dir" ]; then
   deploy_dir="$proj_dir/build/tmp/deploy/images/versal-user"
 fi
 
+# Resolve the ramdisk that image.ub packs. A -i image target (it has an
+# IMGDEPLOYDIR) packs its own cpio.gz, named after IMAGE_LINK_NAME: most images
+# carry the ".rootfs" IMAGE_NAME_SUFFIX, while petalinux-image-minimal and the
+# initramfs images clear it. A non-image -i target keeps the default ramdisk.
+ramdisk_image=petalinux-image-minimal
+ramdisk_file=petalinux-image-minimal-versal-user.cpio.gz
+if [ -n "$(bitbake-getvar -r "${image}" --value IMGDEPLOYDIR 2>/dev/null | tail -1)" ]; then
+  ramdisk_image=${image}
+  ramdisk_file="$(bitbake-getvar -r "${image}" --value IMAGE_LINK_NAME 2>/dev/null | tail -1).cpio.gz"
+fi
+
 # Check if we need to manual run xilinx-bootbin
 if [ ! -f "$deploy_dir/boot.bin" ]; then
     echo "boot.bin not found. Running bitbake xilinx-bootbin..."
@@ -447,6 +486,10 @@ fi
 
 # mkdir custom image dump dir (if not existing)
 mkdir -p $proj_dir/linux
+
+# Remove the previous run's outputs, so a failed step below cannot ship a stale file
+rm -f $proj_dir/linux/pl.pdi $proj_dir/linux/pl.dtbo $proj_dir/linux/system-top.dtb \
+      $proj_dir/linux/BOOT.BIN $proj_dir/linux/boot.scr $proj_dir/linux/image.ub
 
 # Go to deploy image dir
 cd $deploy_dir
@@ -477,14 +520,18 @@ if [ -f linux.bin.gz ]; then
 fi
 gzip -k linux.bin
 cp $axi_soc_versal_core/shared/Yocto/image.its .
-mkimage -f image.its $proj_dir/linux/image.ub  > /dev/null
+# image.its hardcodes the default image's ramdisk: point it at the one resolved above
+sed -i -e "s|description = \"petalinux-image-minimal\"|description = \"${ramdisk_image}\"|" \
+       -e "s|petalinux-image-minimal-versal-user.cpio.gz|${ramdisk_file}|" image.its
+[ -f "${ramdisk_file}" ] || die "${ramdisk_file} not found in $deploy_dir"
+mkimage -f image.its $proj_dir/linux/image.ub  > /dev/null || die "mkimage failed to build image.ub"
 
 # Default file list
 fileList="linux/pl.pdi linux/pl.dtbo linux/system-top.dtb linux/BOOT.BIN linux/boot.scr linux/image.ub"
 
 if [[ -v SOC_IP_STATIC ]]; then
    # File list with static IP
-   echo $SOC_IP_STATIC>>$proj_dir/linux/ip
+   echo "$SOC_IP_STATIC" > "$proj_dir/linux/ip"
    fileList="$fileList linux/ip"
 fi
 
@@ -503,7 +550,7 @@ if [ -n "$missingFiles" ]; then
 fi
 
 # Dump a compressed tarball of all the required build output files
-cd $proj_dir && tar -czf $imageDump $fileList
+cd $proj_dir && tar -czf $imageDump $fileList || die "Failed to write $imageDump"
 
 echo "########################################################################"
 echo "Release File List: $fileList"
