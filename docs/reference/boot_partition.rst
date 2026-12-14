@@ -69,7 +69,7 @@ startup-app-init sequence
 -------------------------
 
 :repo:`startup-app-init
-<shared/Yocto/recipes-apps/startup-app-init/files/startup-app-init>` runs
+<shared/Yocto/recipes-apps/startup-app-init/files/startup-app-init.in>` runs
 as ``startup-app-init.service`` (``Restart=always``) and logs to the
 journal and console.  In order, it:
 
