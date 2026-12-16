@@ -286,6 +286,32 @@ Steps
    image is built, via the ``-m`` flag to ``BuildYoctoProject.sh`` (see
    :doc:`../reference/yocto_build` for the full build invocation):
 
+   .. important::
+
+      ``-m`` is an option of this repo's core ``BuildYoctoProject.sh``. The
+      per-target wrapper you run from ``firmware/targets/<target>/`` must
+      accept it and pass it through, otherwise it is not applied. A wrapper
+      whose ``getopts`` string lacks ``m:`` prints ``illegal option -- m``,
+      drops ``-m`` (and every flag after it), and still exits 0 with the
+      default ``sd-only`` image on a first build. Check your wrapper; if it
+      does not forward ``-m``, add it the way ``Simple-VEK280-Example``
+      does:
+
+      .. code-block:: bash
+
+         while getopts "cef:hi:m:" flag
+         do
+            case "${flag}" in
+               ...
+               m) EXTRA_ARGS="$EXTRA_ARGS -m ${OPTARG}";;
+               ...
+            esac
+         done
+         ...
+         ../../submodules/axi-soc-versal-core/BuildYoctoProject.sh \
+            ... \
+            $EXTRA_ARGS
+
    .. list-table::
       :header-rows: 1
       :widths: 25 75
