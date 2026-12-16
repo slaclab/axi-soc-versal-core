@@ -335,9 +335,8 @@ the machine configuration and links `Yocto/recipes-bsp` into the project layer.
   which includes `versal-vrk160-revA.dts` and changes only the model and compatible strings. The board files name no PHY,
   so the PHY is to be confirmed at bring-up. The delays are written as numbers because the dt-bindings header may not be
   on the include path of the device-tree generator.
-- Memory: `system-user.dtsi` carries the same `reserved-memory` node as XilinxVek280 (`cma_reserved`, 1.5 GiB at
-  `0x8000_0000`), although the DDR map has no RAM at `0x8000_0000`, the PL AXI window of `axi_stream_dma_0`. The kernel
-  command line sets `cma=1536M`, the same as XilinxVek280. The DMA driver allocates
+- Memory: the kernel command line sets `cma=1536M`, the same as XilinxVek280. `system-user.dtsi` adds no fixed CMA
+  reservation. The DMA driver allocates
   128 RX plus 128 TX buffers of 512 KiB (128 MiB) with the wrapper defaults. The size is to be confirmed at bring-up.
 - MAC address: the board EEPROM (u21, M24128 at `0x54`) sits on `i2c1` behind the PCA9541 arbitrator at `0x72` that it
   shares with the system controller, as in `versal-vrk160-revA.dts` of u-boot-xlnx. It holds an IPMI FRU image whose
