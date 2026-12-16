@@ -113,7 +113,7 @@ The script exits early when:
 - Any of ``bash curl chrpath diffstat dtc git gzip lz4c mkimage`` is missing
   from ``PATH`` (it prints the ``apt install`` line to fix it).
 - ``(TXCNT + RXCNT) * BUFFSZ`` exceeds 1.5 GiB (``0x60000000``), the size
-  of the CMA pool reserved in ``system-user.dtsi``.
+  of the CMA pool set by ``cma=1536M`` in ``system-user.dtsi``.
 - ``hardware/<HWTYPE>/Yocto/versal-user.conf`` or
   ``hardware/<HWTYPE>/Yocto/recipes-bsp`` does not exist.
 - ``<xsa>_dynamic.pdi`` is not found next to the XSA (the firmware was
