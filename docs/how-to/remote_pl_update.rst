@@ -15,7 +15,7 @@ Versal targets are built with Vivado's Segmented Configuration flow
   into ``BOOT.BIN`` by the Yocto build and loaded by the PLM at power-up.
 - ``<full-name>_dynamic.pdi``: all of the PL fabric.  The Yocto build
   copies it to ``/boot/pl.pdi``, and :repo:`startup-app-init
-  <shared/Yocto/recipes-apps/startup-app-init/files/startup-app-init>`
+  <shared/Yocto/recipes-apps/startup-app-init/files/startup-app-init.in>`
   loads it at boot with
   ``fpgautil -o /boot/pl.dtbo -b /boot/pl.pdi``.
 

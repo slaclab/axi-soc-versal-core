@@ -79,13 +79,13 @@ missing:
 
 .. code-block:: text
 
-   bash  curl  chrpath  diffstat  git  gzip  lz4c  mkimage
+   bash  curl  chrpath  diffstat  dtc  git  gzip  lz4c  mkimage
 
 On Ubuntu these can be installed with:
 
 .. code-block:: bash
 
-   sudo apt install -y bash curl chrpath diffstat git gzip liblz4-tool u-boot-tools
+   sudo apt install -y bash curl chrpath device-tree-compiler diffstat git gzip liblz4-tool u-boot-tools
 
 **Build-output redirection (recommended before the Yocto build)**
 

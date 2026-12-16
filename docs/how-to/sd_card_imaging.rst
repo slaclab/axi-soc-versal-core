@@ -353,7 +353,13 @@ Step 4: copy the boot images to the boot partition
    sudo cp firmware/build/YoctoProjects/<your-target-dir>/linux/BOOT.BIN       boot/.
    sudo cp firmware/build/YoctoProjects/<your-target-dir>/linux/boot.scr       boot/.
    sudo cp firmware/build/YoctoProjects/<your-target-dir>/linux/image.ub       boot/.
-   sudo sync boot/
+   # Only present when SOC_IP_STATIC was set at build time
+   if [ -f firmware/build/YoctoProjects/<your-target-dir>/linux/ip ]; then
+      sudo cp firmware/build/YoctoProjects/<your-target-dir>/linux/ip boot/.
+   else
+      sudo rm -f boot/ip
+   fi
+   sudo sync -f boot/
    sudo umount boot
 
 .. warning::
@@ -363,7 +369,7 @@ Step 4: copy the boot images to the boot partition
    and on slow media it is not instantaneous.  Removing the card while
    it is still running is what corrupts the boot partition.
 
-   The explicit ``sudo sync boot/`` is belt-and-braces rather than the
+   The explicit ``sudo sync -f boot/`` is belt-and-braces rather than the
    thing that makes the write safe: it surfaces a late write error, such
    as a partition that turned out to be too small, as its own failure
    instead of one emerging from ``umount``.  Both scripts above do the

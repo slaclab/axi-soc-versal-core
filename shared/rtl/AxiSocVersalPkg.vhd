@@ -59,7 +59,7 @@ package AxiSocVersalPkg is
       TUSER_BITS_C  => 0,
       TUSER_MODE_C  => TUSER_NONE_C);
 
-   -- List of PCIe Hardware Types
+   -- List of SoC Hardware Types
    constant HW_TYPE_UNDEFINED_C     : slv(31 downto 0) := x"00_00_00_00";
    constant HW_TYPE_XILINX_VEK280_C : slv(31 downto 0) := x"00_00_00_01";  -- XilinxVek280
    constant HW_TYPE_XILINX_VRK160_C : slv(31 downto 0) := x"00_00_00_02";  -- XilinxVrk160

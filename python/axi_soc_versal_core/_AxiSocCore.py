@@ -53,7 +53,7 @@ class AxiSocCore(pr.Device):
         super()._start()
         if not (self.sim) and (self.startArmed):
             DMA_SIZE_G = self.AxiVersion.DMA_SIZE_G.get()
-            if ( self.numDmaLanes is not DMA_SIZE_G ):
+            if ( self.numDmaLanes != DMA_SIZE_G ):
                 click.secho(f'WARNING: {self.path}.numDmaLanes = {self.numDmaLanes} != {self.path}.AxiVersion.DMA_SIZE_G = {DMA_SIZE_G}', bg='cyan')
         self.startArmed = False
 
@@ -94,7 +94,7 @@ class AxiSocCore(pr.Device):
         timeout_iterations = int(timeout / 0.1) if timeout > 0 else float('inf')
         timeout_counter = 0
 
-        # Wait for the AXI-Lite to recover from reset
+        # Wait for the DSP reset to deassert
         while watchdog_counter < watchdog_limit:
             if not self.AxiVersion.DspReset.get():
                 watchdog_counter += 1
