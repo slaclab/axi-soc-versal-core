@@ -121,8 +121,10 @@ case $base in
         # Onboard eMMC also appears as /dev/mmcblkN, so require the MMC core
         # to identify the card as SD (eMMC reports MMC)
         mmc_type=$(cat "/sys/block/$base/device/type" 2>/dev/null || echo unknown)
-        [ "$mmc_type" = "SD" ] \
-            || die "$dev is not an SD card (/sys/block/$base/device/type = $mmc_type). Refusing to erase it."
+        case $mmc_type in
+            SD|SDcombo) ;;
+            *) die "$dev is not an SD card (/sys/block/$base/device/type = $mmc_type). Refusing to erase it." ;;
+        esac
         ;;
     *)
         removable=$(cat "/sys/block/$base/removable" 2>/dev/null || echo 0)
