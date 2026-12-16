@@ -413,12 +413,13 @@ Steps
 
       dhcp
       setenv serverip 10.0.0.1
+      setenv tftpserverip
       pxe get
       pxe boot
 
    ``pxe get`` downloads the ``pxelinux.cfg`` file (MAC-specific first,
-   then ``default``) from ``serverip``, and ``pxe boot`` loads and boots
-   the FIT its ``KERNEL`` line names.
+   then ``default``) from ``tftpserverip``, else ``serverip``, and
+   ``pxe boot`` loads and boots the FIT its ``KERNEL`` line names.
 
    **Mixed addressing: board IP from DHCP, TFTP server set by hand.**
    When your DHCP server assigns the board's IP but does not advertise a
@@ -463,15 +464,18 @@ Steps
 
       dhcp
       setenv serverip 10.0.0.1
+      setenv tftpserverip
       tftpboot 0x10000000 image.ub
       bootm 0x10000000
 
    ``dhcp`` acquires a lease from your network's DHCP server (a bound
    lease prints ``DHCP client bound to address``). Set ``serverip``
    explicitly to your TFTP host rather than relying on a DHCP
-   ``next-server`` option. Use the load address ``0x10000000`` exactly
-   as shown; this is the address this platform's boot flow is built
-   around, not a generic default.
+   ``next-server`` option. ``dhcp`` may also set ``tftpserverip`` from
+   that option, and ``tftpboot`` and ``pxe`` prefer it over
+   ``serverip``, so ``setenv tftpserverip`` clears it. Use the load
+   address ``0x10000000`` exactly as shown; this is the address this
+   platform's boot flow is built around, not a generic default.
 
    On a ``tftp-only`` build, ``netboot`` first runs its ``loadpl_net``
    step to load the PL and its device tree from the TFTP-served diskless
@@ -481,6 +485,7 @@ Steps
 
       dhcp
       setenv serverip 10.0.0.1
+      setenv tftpserverip
       setexpr macfn gsub : - ${ethaddr}
       tftpboot 0x10000000 pl.pdi
       fpga load 0 0x10000000 ${filesize}
