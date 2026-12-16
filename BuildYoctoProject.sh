@@ -63,6 +63,7 @@ do
         i) image=${OPTARG};;
         m) uboot_netboot_mode=${OPTARG}; modeExplicit=1;;
         H) show_help;;
+        *) show_help;;
     esac
 done
 
@@ -85,6 +86,11 @@ then
    show_help
 fi
 
+# Make the path arguments absolute: they are used after cd $proj_dir
+xsa=$(realpath -m "$xsa")
+projTop=$(realpath -m "$projTop")
+path=$(realpath -m "$path")
+
 ##############################################################################
 # Generate commonly used local variables
 ##############################################################################
@@ -95,7 +101,7 @@ axi_soc_versal_core=$(dirname $(readlink -f $0))
 aes_stream_drivers=$(realpath $axi_soc_versal_core/../aes-stream-drivers)
 hwDir=$axi_soc_versal_core/hardware/$hwType
 imageDump=${xsa%.*}.linux.tar.gz
-proj_dir=$(realpath "$path/$Name")
+proj_dir=$(realpath -m "$path/$Name")
 
 ##############################################################################
 # Check total buffer size
@@ -188,7 +194,7 @@ echo "$aes_stream_drivers"
 ##############################################################################
 
 # Download the Repo script & Make it executable
-repo_dir=$(realpath "$path/bin")
+repo_dir=$(realpath -m "$path/bin")
 repo="$repo_dir/repo"
 mkdir -p $repo_dir
 if [ ! -f $repo ]
@@ -219,7 +225,7 @@ then
 fi
 
 # Configure if we haven't already, or start from scratch
-if [ ! -d $proj_dir ] || [ $doConfigure -eq 1 ]
+if [ ! -f $proj_dir/.build_stamp ] || [ $doConfigure -eq 1 ]
 then
 
    # Remove older build and start from clean state
@@ -231,22 +237,19 @@ then
 
    # Create the project
    mkdir $proj_dir && cd $proj_dir
-   yes y | repo init -u https://github.com/Xilinx/yocto-manifests.git -b rel-v2026.1
-   repo sync
-
-   # Write out a build stamp with the XSA path
-   echo "$(readlink -f "$xsa")" > $proj_dir/.build_stamp
+   yes y | repo init -u https://github.com/Xilinx/yocto-manifests.git -b rel-v2026.1 || die "repo init failed"
+   repo sync || die "repo sync failed"
 
    # Xilinx environment specific Yocto setup and automation scripts
-   BDIR=build source setupsdk > /dev/null
+   BDIR=build source setupsdk > /dev/null || die "source setupsdk failed"
 
    ##############################################################################
    # Importing Hardware Configuration
    ##############################################################################
 
    # Create a new layer for your custom hardware configuration
-   bitbake-layers create-layer $proj_dir/sources/meta-user
-   bitbake-layers add-layer    $proj_dir/sources/meta-user
+   bitbake-layers create-layer $proj_dir/sources/meta-user || die "bitbake-layers create-layer meta-user failed"
+   bitbake-layers add-layer    $proj_dir/sources/meta-user || die "bitbake-layers add-layer meta-user failed"
 
    # Create the conf/machine/versal-user.conf
    mkdir $proj_dir/sources/meta-user/conf/machine
@@ -306,7 +309,7 @@ then
    ln -s $axi_soc_versal_core/shared/Yocto/recipes-apps $proj_dir/sources/meta-user/recipes-apps
 
    # Add the shared netboot-hooks BitBake layer (u-boot-xlnx netboot env override)
-   bitbake-layers add-layer "$axi_soc_versal_core/shared/Yocto"
+   bitbake-layers add-layer "$axi_soc_versal_core/shared/Yocto" || die "bitbake-layers add-layer $axi_soc_versal_core/shared/Yocto failed"
 
    # Update Application with user configuration
    echo "DMA_NUM_LANES = \"${numLane}\"" >> $proj_dir/build/conf/local.conf
@@ -339,7 +342,7 @@ then
          if [ -d "$d" ]
          then
             echo "Adding layer $d"
-            bitbake-layers add-layer "$d"
+            bitbake-layers add-layer "$d" || die "bitbake-layers add-layer $d failed"
          fi
       done
    fi
@@ -355,7 +358,7 @@ then
          if [ -d "$d" ]
          then
             echo "Adding layer $d"
-            bitbake-layers add-layer "$d"
+            bitbake-layers add-layer "$d" || die "bitbake-layers add-layer $d failed"
          fi
       done
    fi
@@ -368,6 +371,9 @@ then
       echo -e "\n#====== > $projTop/shared/Yocto/local.conf < ======#" >> "$proj_dir/build/conf/local.conf"
       cat "$projTop/shared/Yocto/local.conf" >> "$proj_dir/build/conf/local.conf"
    fi
+
+   # Write out a build stamp with the XSA path, only once the configure steps have run
+   echo "$(readlink -f "$xsa")" > $proj_dir/.build_stamp
 else
    # cd to project dir in preparation for build
    cd $proj_dir
@@ -489,7 +495,8 @@ mkdir -p $proj_dir/linux
 
 # Remove the previous run's outputs, so a failed step below cannot ship a stale file
 rm -f $proj_dir/linux/pl.pdi $proj_dir/linux/pl.dtbo $proj_dir/linux/system-top.dtb \
-      $proj_dir/linux/BOOT.BIN $proj_dir/linux/boot.scr $proj_dir/linux/image.ub
+      $proj_dir/linux/BOOT.BIN $proj_dir/linux/boot.scr $proj_dir/linux/image.ub \
+      $proj_dir/linux/ip
 
 # Go to deploy image dir
 cd $deploy_dir
