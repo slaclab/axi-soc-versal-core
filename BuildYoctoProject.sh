@@ -495,7 +495,8 @@ mkdir -p $proj_dir/linux
 
 # Remove the previous run's outputs, so a failed step below cannot ship a stale file
 rm -f $proj_dir/linux/pl.pdi $proj_dir/linux/pl.dtbo $proj_dir/linux/system-top.dtb \
-      $proj_dir/linux/BOOT.BIN $proj_dir/linux/boot.scr $proj_dir/linux/image.ub
+      $proj_dir/linux/BOOT.BIN $proj_dir/linux/boot.scr $proj_dir/linux/image.ub \
+      $proj_dir/linux/ip
 
 # Go to deploy image dir
 cd $deploy_dir
