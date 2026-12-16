@@ -100,7 +100,7 @@ axi_soc_versal_core=$(dirname $(readlink -f $0))
 aes_stream_drivers=$(realpath $axi_soc_versal_core/../aes-stream-drivers)
 hwDir=$axi_soc_versal_core/hardware/$hwType
 imageDump=${xsa%.*}.linux.tar.gz
-proj_dir=$(realpath "$path/$Name")
+proj_dir=$(realpath -m "$path/$Name")
 
 ##############################################################################
 # Check total buffer size
@@ -193,7 +193,7 @@ echo "$aes_stream_drivers"
 ##############################################################################
 
 # Download the Repo script & Make it executable
-repo_dir=$(realpath "$path/bin")
+repo_dir=$(realpath -m "$path/bin")
 repo="$repo_dir/repo"
 mkdir -p $repo_dir
 if [ ! -f $repo ]
